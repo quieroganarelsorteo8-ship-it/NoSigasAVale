@@ -1484,4 +1484,44 @@ artReady.then(ok=>{const ready=ok.every(Boolean);for(const id of characterStartB
 
 function returnRoomBackground(){baseRoom(38,105,404,180);windowArt(365,57,39,34);doorDraw(77,54,false,!S.flags.cryHeard);rug(182,190,137,63);rect(135,64,34,22,'#2a3b41');text('22:41',152,71,'#b4beaa',7,'center');}
 
+
+// Architectural props share the same foot-plane and depth rules as existing furniture.
+// These are scenery: they neither award items nor imitate objective markers.
+function waitingSeats(x,y){
+ ellipse(x+27,y+10,29,3,'#09121b60');
+ for(const dx of [0,28]){rect(x+dx+3,y-22,21,19,'#243b44');rect(x+dx+5,y-20,17,15,'#526764');rect(x+dx+4,y-17,19,1,'#687873');rect(x+dx+2,y-3,23,8,'#354b51');rect(x+dx+5,y-2,17,4,'#60736d');rect(x+dx+4,y+5,3,6,'#202c35');rect(x+dx+20,y+5,3,6,'#202c35');}
+ line(x+6,y+7,x+48,y+7,'#75807a',2);
+}
+function radiator(x,y,w=32){
+ line(x-7,y-14,x,y-14,'#75827b',2);line(x-7,y+1,x,y+1,'#52645f',2);
+ ellipse(x+w/2,y+9,w/2+2,2,'#0a152040');rect(x,y-20,w,25,'#293c46');
+ for(let dx=3;dx<w-3;dx+=5){rect(x+dx,y-19,3,23,'#697775');rect(x+dx+1,y-18,1,19,'#87918a');}
+ rect(x+3,y+5,3,4,'#33434a');rect(x+w-6,y+5,3,4,'#33434a');line(x+w,y-13,x+w+4,y-13,'#8a8e80',2);rect(x+w+2,y-16,3,3,'#536863');
+}
+function fileTrolley(x,y){
+ ellipse(x+19,y+15,23,3,'#07131c55');
+ for(const dx of [2,32]){rect(x+dx,y-22,3,34,'#76847c');ellipse(x+dx+1,y+14,3,3,'#192831');}
+ rect(x,y-12,38,3,'#455b61');rect(x,y+8,38,3,'#455b61');
+ for(let i=0;i<5;i++){rect(x+5+i*5,y-26+(i%2),4,14,[ '#8e8873','#686d66','#9b947c'][i%3]);rect(x+6+i*5,y-23+(i%2),2,2,'#bab69b');}
+ rect(x+5,y-3,26,10,'#6b6c61');rect(x+6,y-2,24,2,'#959481');rect(x+14,y+2,8,2,'#313e46');
+}
+function archiveBoxes(x,y){
+ ellipse(x+21,y+12,25,3,'#09151c55');
+ rect(x,y-7,42,18,'#625c51');rect(x+1,y-8,40,3,'#9b8b6e');line(x+21,y-5,x+21,y+10,'#3b4446');
+ for(const dx of [4,25]){rect(x+dx,y-2,12,6,'#c2b69b');line(x+dx+2,y,x+dx+9,y,'#6d7268');}
+ rect(x+8,y-21,25,12,'#77705d');rect(x+7,y-22,27,3,'#a49576');rect(x+16,y-16,9,4,'#b8b198');
+}
+function tapeRack(x,y){
+ rect(x,y-37,32,49,'#253943');rect(x+2,y-35,28,44,'#53635f');
+ for(let row=0;row<3;row++){const yy=y-32+row*13;rect(x+4,yy,24,10,'#192e38');for(let col=0;col<4;col++){rect(x+5+col*6,yy+1,4,8,['#7d8173','#6f7371','#8c8571'][col%3]);rect(x+6+col*6,yy+2,2,2,'#b6b59b');}rect(x+3,yy+10,26,2,'#809087');}
+ rect(x+3,y+9,4,4,'#1b2d36');rect(x+25,y+9,4,4,'#1b2d36');
+}
+const mapDetailProps={
+ lobby:[object('waitingSeats',331,191,54,11,()=>waitingSeats(331,191))],
+ security:[object('fileTrolley',259,220,38,17,()=>fileTrolley(259,220))],
+ between:[object('landingRadiator',119,171,36,9,()=>radiator(119,171)),object('landingSeats',300,241,54,11,()=>waitingSeats(300,241))],
+ archive:[object('archiveBoxes',356,254,42,13,()=>archiveBoxes(356,254))],
+ records:[object('tapeRack',394,184,32,13,()=>tapeRack(394,184))]
+};
+for(const [map,props] of Object.entries(mapDetailProps))layouts[map].objects.push(...props);
 </script></body></html>
