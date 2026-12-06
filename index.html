@@ -436,7 +436,7 @@ function world(){background();const items=layouts[S.map].objects.filter(o=>!o.ac
  light();
  if(S.lightning>0&&!S.reduce&&!blackout()){c.globalAlpha=S.lightning/.24*.32;c.drawImage(detail,0,0);c.globalAlpha=1}
  if(S.scene?.type==='apparition'&&S.scene.jump&&!S.reduce&&S.scene.t>=3.15&&S.scene.t<3.5){rect(0,25,W,276,'#0b1426c9');glow(240,162,125,'#65728230');entity(240,302,4.25,true)}
- if(S.mode==='play'){let o=target();if(o){const py=interactionPromptY(o),px=o.id==='realClue'?o.target.x+27:o.target.x;frame(px-7,py,15,13,'#a3a590');text('E',px+.5,py+2,'#e1d8bb',8,'center')}}
+ if(S.mode==='play'){let o=target();if(o){const py=interactionPromptY(o),px=o.id==='realClue'?o.target.x+27:o.target.x;frame(px-7,py,15,13,'#a3a590');text(interactionKey(o),px+.5,py+2,'#e1d8bb',8,'center')}}
  if(S.scene?.type==='ending'&&S.scene.t>7){c.globalAlpha=Math.min(1,S.scene.t-7);rect(0,0,W,H,'#03070c');c.globalAlpha=1}
 }
 function wrapPixels(t,width,size=8){c.font=`${size}px monospace`;const lines=[];let line='';for(const word of t.split(' ')){const next=line?line+' '+word:word;if(line&&c.measureText(next).width>width){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines}
@@ -457,7 +457,7 @@ function itemView(){const item=S.item;rect(0,25,W,276,'#090f19f5');glow(240,146,
  text(item.title,240,224,'#e1d9bc',12,'center');wrap(item.description,62).forEach((l,i)=>text(l,240,248+i*12,'#b9c3ba',8,'center'));text('E  CONTINUAR',240,283,'#d6c49b',8,'center');}
 function weatherUpdate(dt){S.lightning=Math.max(0,S.lightning-dt);if(S.thunderWait>0){S.thunderWait-=dt;if(S.thunderWait<=0)sound('thunder')}S.weatherWait-=dt;if(S.weatherWait<=0){S.lightning=.24;S.thunderWait=.65;S.weatherWait=60+Math.random()*60}}
 
-function hud(){rect(0,0,W,25,'#080e16');text('LA BÚSQUEDA DE VALE',15,8,'#b1bbb8',8);text('LUZ',231,8,'#879b9c',7);batteryIcon(253,5);text(Math.ceil(S.battery)+'s',315,8,'#c3c8b6',7);text('R · PILAS '+S.spares,463,8,'#b2bcac',7,'right');rect(0,301,W,19,'#080e16');let o=S.mode==='play'?target():null;text(o?'[E] '+o.label:S.mode==='play'?objective():'',240,307,o?'#d7cba8':'#a7b5b5',7,'center');
+function hud(){rect(0,0,W,25,'#080e16');text('LA BÚSQUEDA DE VALE',15,8,'#b1bbb8',8);text('LUZ',231,8,'#879b9c',7);batteryIcon(253,5);text(Math.ceil(S.battery)+'s',315,8,'#c3c8b6',7);text('R · PILAS '+S.spares,463,8,'#b2bcac',7,'right');rect(0,301,W,19,'#080e16');let o=S.mode==='play'?target():null;drawObjectiveHint(o);
  if(S.toastTime>0&&S.mode==='play'){const lines=wrapPixels(S.toast,414,8);rect(22,61,436,lines.length*11+10,'#101b27f5');lines.forEach((t,i)=>text(t,240,66+i*11,'#ded5b9',8,'center'))}
  if(S.mode==='play'){text(S.flags.flashlight?'F  LINTERNA '+(S.flash?'●':'○'):'',16,287,'#98aaa9',6);text('Q  EQUIPO',465,287,'#98aaa9',6,'right')}
 }
@@ -1524,4 +1524,22 @@ const mapDetailProps={
  records:[object('tapeRack',394,184,32,13,()=>tapeRack(394,184))]
 };
 for(const [map,props] of Object.entries(mapDetailProps))layouts[map].objects.push(...props);
+
+// Labels describe the current state without changing prerequisites or story flags.
+function isVisorClue(o){return !!clueRoutes[o.id]||o.id==='routeMark';}
+function interactionKey(o){return isVisorClue(o)&&!X.camera?'C':'E';}
+function interactionLabel(o){
+ const f=S.flags,id=o.id;
+ if(isVisorClue(o)){if(!X.camera)return 'Activar el visor para examinar la marca';const known=id==='routeMark'?f['verified_'+S.map]:f[id];return known?'Revisar la dirección de la marca':'Comprobar la marca con el visor';}
+ if(id==='escapeGate')return f['verified_'+S.map]?'Cruzar la puerta verificada':'Salida incierta · verifica la marca con el visor';
+ if(id.startsWith('cell')&&f[id])return 'Revisar el mueble · sin pilas';
+ if(id==='keys'&&f.key)return 'Examinar el recipiente vacío';
+ if(id.startsWith('chaseRelay'))return f[id]?'Generador encendido':'Activar generador '+id.slice(-1);
+ if(id==='wallLight'){const st=switchState();return st.on>0?'Luz encendida · '+Math.ceil(st.on)+' s':st.cooldown>0?'Interruptor enfriándose · '+Math.ceil(st.cooldown)+' s':'Encender luz de emergencia · 10 s';}
+ return (o.label||'Examinar').replace(/^E\s*:\s*/i,'');
+}
+function drawObjectiveHint(o){const label=o?'['+interactionKey(o)+'] '+interactionLabel(o):S.mode==='play'?objective():'';const lines=wrapPixels(label,452,7);const size=lines.length>2?6:7;const fitted=wrapPixels(label,452,size);fitted.forEach((line,i)=>text(line,240,(fitted.length>1?303:307)+i*8,o?'#d7cba8':'#a7b5b5',size,'center'));}
+// Break lengthy dialogue into pages, retaining every word and the original callback.
+function dialoguePages(lines){return lines.flatMap(line=>{const [name,body]=typeof line==='string'?['',line]:line;const width=name?363:423;const pages=[];let page='';for(const word of body.split(/\s+/)){const next=page? page+' '+word:word;if(page&&wrapPixels(next,width,8).length>3){pages.push([name,page]);page=word;}else page=next;}pages.push([name,page]);return pages;});}
+const claritySay=say;say=function(lines,done=null){claritySay(dialoguePages(lines),done);};
 </script></body></html>
