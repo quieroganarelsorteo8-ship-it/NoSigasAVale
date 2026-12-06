@@ -1549,4 +1549,17 @@ wrapPixels=function(t,width,size=8){const key=JSON.stringify([t,width,size]);c.f
 // Measurements made before a font finishes loading must never survive the font change.
 document.fonts?.ready.then(()=>measuredLines.clear());
 document.fonts?.addEventListener('loadingdone',()=>measuredLines.clear());
+
+// A dragged connector is provisional until it is released on a matching socket.
+let pendingWireMove=null;
+function cancelWireMove(){const pending=pendingWireMove;pendingWireMove=null;if(pending&&L.wiring){L.wiring.links[pending.index]=pending.previous;S.flags.wireLinks=L.wiring.links.slice();}wireDrag=null;if(pending&&canvas.hasPointerCapture?.(pending.pointerId))canvas.releasePointerCapture(pending.pointerId);}
+canvas.addEventListener('pointerdown',e=>{if(S.paused||S.mode!=='wiring')return;const i=wireHit(gamePointer(e),false);if(i>=0){cancelWireMove();pendingWireMove={index:i,previous:L.wiring.links[i],pointerId:e.pointerId};}},true);
+canvas.addEventListener('pointerup',()=>{if(!pendingWireMove)return;const pending=pendingWireMove;if(S.paused||S.mode!=='wiring'||!L.wiring||L.wiring.links[pending.index]===null){cancelWireMove();if(S.mode==='wiring')save();}else pendingWireMove=null;});
+canvas.addEventListener('pointercancel',cancelWireMove);
+canvas.addEventListener('lostpointercapture',cancelWireMove);
+const recoveryPause=pause;pause=function(){cancelWireMove();recoveryPause();};
+const recoveryEscape=escape;escape=function(){cancelWireMove();recoveryEscape();};
+const recoveryShop=openWardrobe;openWardrobe=function(){cancelWireMove();recoveryShop();};
+$('openWardrobe').onclick=openWardrobe;
+const recoveryMenu=$('restart').onclick;$('restart').onclick=function(...args){cancelWireMove();if(S.started)save();return recoveryMenu.apply(this,args);};
 </script></body></html>
