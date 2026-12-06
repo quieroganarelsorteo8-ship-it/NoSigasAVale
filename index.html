@@ -1375,7 +1375,7 @@ function dressedFrame(dir,step,look,hasCamera){const col={down:0,left:1,right:2,
  if(look.head){const head=artImages[look.head];if(head?.complete&&head.naturalWidth){ctx.clearRect(0,0,96,43);const hh=look.head==='bowler'?38:look.head==='cap'?33:29;ctx.drawImage(head,col*96,80,96,44,12,44-hh,72,hh);}}
  if(look.feet){const feet=artImages[look.feet];if(feet?.complete&&feet.naturalWidth){ctx.clearRect(0,118,96,18);ctx.drawImage(feet,col*96,99,96,25,24,117,48,15);}}
  if(hasCamera&&dir!=='up'){ctx.fillStyle='#18222b';ctx.fillRect(dir==='down'?41:dir==='left'?34:51,68,14,9);ctx.fillStyle='#98a9aa';ctx.fillRect(dir==='down'?46:dir==='left'?36:59,70,4,4);}
- lookCache.set(key,out);return out;}
+ if(lookCache.size>=96)lookCache.delete(lookCache.keys().next().value);lookCache.set(key,out);return out;}
 paintMateo=function(ctx,x,y,scale=1,dir='down',step=0,look={},hasCamera=false){const im=dressedFrame(dir,0,look,hasCamera);if(im)walkPose(ctx,im,x,y,scale*.375,dir,step,look.outfit==='parka');};
 const legacyValeArt=valeSprite;valeSprite=function(x,y,scale=1,dir='down',step=0){if(!referenceSprite(c,'vale',x,y,scale*1.2,dir,step))legacyValeArt(x,y,scale,dir,step);};
 const legacyEntityArt=entity;entity=function(x,y,scale=1,eyes=false,dir='down',step=0){if(!referenceSprite(c,'entity',x,y,scale*1.65,dir,step))legacyEntityArt(x,y,scale,eyes);};
@@ -1387,7 +1387,7 @@ const seatedPortraitCanvas=document.createElement('canvas');seatedPortraitCanvas
 seatedMateo=function(x,y){const ctx=seatedPortraitCanvas.getContext('2d');ctx.clearRect(0,0,192,224);paintMateo(ctx,96,210,3.8,'down',0,wardrobeProfile.equipped,S.flags.camera);c.save();c.imageSmoothingEnabled=false;c.drawImage(seatedPortraitCanvas,0,0,192,166,x-18,y-43,36,35);c.drawImage(seatedPortraitCanvas,0,166,192,58,x-18,y-8,36,11);c.restore();};
 seatedVale=function(x,y){if(!referenceSeated('vale',x,y))oldSeatedVale(x,y);};
 seatedEntity=function(x,y){if(!referenceSeated('entity',x,y))oldSeatedEntity(x,y);};
-function bustPortrait(name,x,y,w,h){const buffer=document.createElement('canvas');buffer.width=96;buffer.height=136;const ctx=buffer.getContext('2d');let image;if(name.startsWith('Vale')){image=artImages.vale;if(!image?.complete)return;ctx.drawImage(image,0,0,96,128,0,8,96,128);image=buffer;}else if(name==='Molo'){image=artImages.molo;if(!image?.complete)return;ctx.drawImage(image,0,0,96,128,0,8,96,128);image=buffer;}else image=dressedFrame('down',0,wardrobeProfile.equipped,S.flags.camera);if(!image)return;c.save();c.imageSmoothingEnabled=false;const cropH=62,cropW=cropH*w/h;c.drawImage(image,48-cropW/2,4,cropW,cropH,x,y,w,h);c.restore();}
+function bustPortrait(name,x,y,w,h){const image=name.startsWith('Vale')?atlasIdle('vale','down'):name==='Molo'?atlasIdle('molo','down'):dressedFrame('down',0,wardrobeProfile.equipped,S.flags.camera);if(!image)return;c.save();c.imageSmoothingEnabled=false;const cropH=62,cropW=cropH*w/h;c.drawImage(image,48-cropW/2,4,cropW,cropH,x,y,w,h);c.restore();}
 dialogView=function(){const d=S.dialog,ln=d.lines[d.index],radio=d.radio||d.lines.some(l=>l[0]==='Voz'||l[0]==='Molo');if(radio)tuningView(true);else rect(0,25,480,276,'#030b1238');poly([[21,225],[459,225],[468,234],[468,291],[459,300],[21,300],[12,291],[12,234]],'#496b70');rect(16,230,448,66,'#102633');let tx=28;if(ln[0]){rect(23,233,55,59,'#203b48');bustPortrait(ln[0],25,234,51,57);tx=88;}text(ln[0]?.toUpperCase()||'',tx,237,'#c9caa5',8);wrapPixels(ln[1].slice(0,Math.floor(d.chars)),451-tx,8).forEach((t,i)=>text(t,tx,250+i*9,'#e0e5d4',8));text(d.chars>=ln[1].length?'E  CONTINUAR  ›':'E  MOSTRAR TEXTO',451,286,'#9eb7ab',7,'right');};
 const referenceCompletion=completionScreen;completionScreen=function(n){referenceCompletion(n);if(n===10){const emblem=document.createElement('div');emblem.className='ending-emblem';emblem.textContent='♥  ♥  ♥  ♥  ♥';$('complete').firstElementChild.prepend(emblem);}};
 $('start').textContent='NUEVA PARTIDA';
@@ -1467,7 +1467,7 @@ const seatedLooks=new Map();
 function seatedMateoFrame(){const look=wardrobeProfile.equipped,key=JSON.stringify(look)+'|'+!!S.flags.camera;if(seatedLooks.has(key))return seatedLooks.get(key);const out=document.createElement('canvas');out.width=96;out.height=128;const ctx=out.getContext('2d');ctx.imageSmoothingEnabled=false;const col=['parka','briefs','suit','dress'].indexOf(look.outfit),sheet=artImages[col>=0?'seated-wardrobe':'seated'];if(!sheet?.naturalWidth)return null;ctx.drawImage(sheet,col>=0?col*96:0,0,96,128,0,0,96,128);
  const standing=dressedFrame('down',0,look,false);if(standing){ctx.clearRect(0,0,96,35);ctx.drawImage(standing,0,0,96,43,0,-2,96,40);}
  if(look.feet&&artImages[look.feet]?.naturalWidth){const shoes=artImages[look.feet];ctx.clearRect(0,111,96,17);ctx.drawImage(shoes,0,99,48,25,23,110,25,14);ctx.drawImage(shoes,48,99,48,25,48,110,25,14);}
- if(S.flags.camera){ctx.fillStyle='#18222b';ctx.fillRect(41,57,14,9);ctx.fillStyle='#98a9aa';ctx.fillRect(46,59,4,4);}seatedLooks.set(key,out);return out;}
+ if(S.flags.camera){ctx.fillStyle='#18222b';ctx.fillRect(41,57,14,9);ctx.fillStyle='#98a9aa';ctx.fillRect(46,59,4,4);}if(seatedLooks.size>=48)seatedLooks.delete(seatedLooks.keys().next().value);seatedLooks.set(key,out);return out;}
 seatedMateo=function(x,y){const im=seatedMateoFrame();if(im){c.save();c.imageSmoothingEnabled=false;c.drawImage(im,x-17,y-37,34,45);c.restore();}};
 seatedEntity=function(x,y){const body=artImages.seated,heads=artImages['entity-turn'];if(!body?.naturalWidth||!heads?.naturalWidth)return;const u=seatedHeadTurn(F.time),col=Math.min(4,Math.floor(u*4.999));c.save();c.imageSmoothingEnabled=false;c.drawImage(body,192,42,96,86,x-17,y-37+45*42/128,34,45*86/128);c.drawImage(heads,col*96,0,96,64,x-12.2,y-38,24.4,18);rect(x+[-2,-3,-4,-5,-5][col],y-27.5,1,1,'#e6494b');if(col<2)rect(x+(col===0?2:1),y-27.5,1,1,'#e6494b');c.restore();};
 function drawTwoCups(x=354,y=207){tableDraw(x,y,55,'');for(const dx of [15,36]){ellipse(x+dx,y-9,5,2,'#bcb8a2');rect(x+dx-3,y-15,6,6,'#c5c3ae');ellipse(x+dx,y-15,3,1,'#53534b');c.save();c.strokeStyle='#c5c3ae';c.lineWidth=1;c.strokeRect(x+dx+3,y-14,2,3);c.restore();}}
@@ -1542,4 +1542,11 @@ function drawObjectiveHint(o){const label=o?'['+interactionKey(o)+'] '+interacti
 // Break lengthy dialogue into pages, retaining every word and the original callback.
 function dialoguePages(lines){return lines.flatMap(line=>{const [name,body]=typeof line==='string'?['',line]:line;const width=name?363:423;const pages=[];let page='';for(const word of body.split(/\s+/)){const next=page? page+' '+word:word;if(page&&wrapPixels(next,width,8).length>3){pages.push([name,page]);page=word;}else page=next;}pages.push([name,page]);return pages;});}
 const claritySay=say;say=function(lines,done=null){claritySay(dialoguePages(lines),done);};
+
+// Retain only a small working set of measured lines; fonts and pixels stay unchanged.
+const measuredLines=new Map(),uncachedWrapPixels=wrapPixels;
+wrapPixels=function(t,width,size=8){const key=JSON.stringify([t,width,size]);c.font=`${size}px monospace`;if(measuredLines.has(key))return measuredLines.get(key).slice();const lines=uncachedWrapPixels(t,width,size);if(measuredLines.size>=128)measuredLines.delete(measuredLines.keys().next().value);measuredLines.set(key,lines);return lines.slice();};
+// Measurements made before a font finishes loading must never survive the font change.
+document.fonts?.ready.then(()=>measuredLines.clear());
+document.fonts?.addEventListener('loadingdone',()=>measuredLines.clear());
 </script></body></html>
